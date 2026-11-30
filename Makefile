@@ -8,7 +8,7 @@ SET_ENV_SCRIPT = set_env.sh
 # Command to deploy the backend
 backend:
 	@echo "Deploying backend..."
-	@cd backend && cdk deploy --all
+	@cd backend && npm run cdk -- deploy --all
 
 # Command to build the frontend and sync with S3
 frontend:
