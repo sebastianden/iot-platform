@@ -124,7 +124,6 @@ export default function Home() {
             unit="°C"
             fontColor="text-red-500"
             borderColor="#ff0000"
-            backgroundColor="rgba(255, 152, 152, 0.2)"
           />
           <DataCard
             data={humidity}
@@ -133,7 +132,6 @@ export default function Home() {
             unit="%"
             fontColor="text-blue-500"
             borderColor="#0099ff"
-            backgroundColor="rgba(88, 135, 255, 0.2)"
           />
           <DataCard
             data={pressure}
@@ -142,7 +140,6 @@ export default function Home() {
             unit="hPa"
             fontColor="text-orange-500"
             borderColor="rgba(255, 159, 64, 1)"
-            backgroundColor="rgba(255, 159, 64, 0.2)"
           />
           <DataCard
             data={battery}
@@ -151,7 +148,6 @@ export default function Home() {
             unit="%"
             fontColor="text-green-500"
             borderColor="#06ce21"
-            backgroundColor="rgba(115, 255, 64, 0.2)"
           />
         </div>
       </main>

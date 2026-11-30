@@ -1,7 +1,8 @@
 import { Line } from "react-chartjs-2";
 import "chart.js/auto";
 import "chartjs-adapter-moment";
-import { ChartData, ChartOptions, defaults } from "chart.js";
+import { ChartData, ChartOptions, ScriptableContext, defaults } from "chart.js";
+import { color } from "chart.js/helpers";
 
 defaults.font.family = "'Geist', sans-serif";
 
@@ -14,15 +15,20 @@ interface LineChartProps {
   data: DataPoint[];
   label: string;
   borderColor: string;
-  backgroundColor: string;
 }
 
-const LineChart: React.FC<LineChartProps> = ({
-  data,
-  label,
-  borderColor,
-  backgroundColor,
-}) => {
+const LineChart: React.FC<LineChartProps> = ({ data, label, borderColor }) => {
+  // Fade the area under the line from the line color to transparent
+  const backgroundColor = ({ chart }: ScriptableContext<"line">) => {
+    const gradient = chart.ctx.createLinearGradient(0, 0, 0, chart.height);
+    const fade = (alpha: number) =>
+      color(borderColor).alpha(alpha).rgbString() ?? "transparent";
+    gradient.addColorStop(0, fade(0.4));
+    gradient.addColorStop(0.5, fade(0.2));
+    gradient.addColorStop(1, fade(0));
+    return gradient;
+  };
+
   const chartData: ChartData<"line"> = {
     labels: data.map((d) => d.timestamp),
     datasets: [

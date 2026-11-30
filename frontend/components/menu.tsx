@@ -1,3 +1,5 @@
+import { useThemeContext } from "./themeContext";
+
 interface menuProps {
   dateRange: string;
   setDateRange: (dateRange: string) => void;
@@ -21,17 +23,15 @@ const Menu: React.FC<menuProps> = ({
     setDevice(event.target.value);
   };
 
-  const toggleTheme = () => {
-    document.documentElement.classList.toggle("dark");
-  };
+  const { isDarkMode, toggleTheme } = useThemeContext();
 
   return (
     <div className="lg:col-span-2 md:col-span-2 sm:col-span-1 card">
       <label className="flex items-center justify-end">
         <input
           type="checkbox"
-          value=""
           className="sr-only peer"
+          checked={isDarkMode}
           onChange={toggleTheme}
         />
         <div className="relative w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer  peer-checked:after:translate-x-full peer-checked:rtl:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white dark:after:bg-gray-500 dark:after:border-gray-500 after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600"></div>

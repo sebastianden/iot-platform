@@ -6,6 +6,7 @@ layer(base);
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-sans: Geist, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 }
@@ -33,18 +34,12 @@ layer(base);
   --foreground: #171717;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   color: var(--foreground);
   background: var(--background);
-
-  /* Amplify theme is taking over the font-family */
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .dark {
@@ -54,4 +49,7 @@ body {
 
 .card {
   @apply p-4 border-2 shadow-md hover:shadow-lg border-gray-200 dark:border-gray-500 rounded-xl;
+  @apply bg-white dark:bg-linear-to-br dark:from-gray-900 dark:to-black;
+  @apply dark:shadow-gray-600 dark:hover:shadow-gray-500;
+  transition: all 0.2s ease;
 }

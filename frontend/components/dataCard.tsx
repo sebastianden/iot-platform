@@ -13,7 +13,6 @@ interface DataCardProps {
   unit: string;
   fontColor: string;
   borderColor: string;
-  backgroundColor: string;
 }
 
 const DataCard: React.FC<DataCardProps> = ({
@@ -23,7 +22,6 @@ const DataCard: React.FC<DataCardProps> = ({
   unit,
   fontColor,
   borderColor,
-  backgroundColor,
 }) => {
   return (
     <div className="grid grid-cols-1 gap-4 card">
@@ -38,7 +36,6 @@ const DataCard: React.FC<DataCardProps> = ({
           data={data}
           label={`${measurement} (${unit})`}
           borderColor={borderColor}
-          backgroundColor={backgroundColor}
         />
       </div>
     </div>
