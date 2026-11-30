@@ -34,7 +34,7 @@ const Menu: React.FC<menuProps> = ({
           className="sr-only peer"
           onChange={toggleTheme}
         />
-        <div className="relative w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer  peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:dark:bg-gray-500 after:dark:border-gray-500 after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600"></div>
+        <div className="relative w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer  peer-checked:after:translate-x-full peer-checked:rtl:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white dark:after:bg-gray-500 dark:after:border-gray-500 after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600"></div>
       </label>
       <form className="text-gray-500 p-4 flex flex-col gap-2">
         <label className="inline-block" htmlFor="dateRange">

@@ -32,7 +32,7 @@ const DataCard: React.FC<DataCardProps> = ({
         <p className={`flex text-5xl ${fontColor}`}>{lastDataPoint}</p>
         <p className="flex text-2xl text-gray-500">{unit}</p>
       </div>
-      <div className="flex-grow border-t-2 border-gray-200 dark:border-gray-500"></div>
+      <div className="grow border-t-2 border-gray-200 dark:border-gray-500"></div>
       <div>
         <LineChart
           data={data}

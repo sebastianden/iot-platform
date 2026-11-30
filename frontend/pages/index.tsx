@@ -19,6 +19,8 @@ export default function Component() {
 
   useEffect(() => {
     // Fetch the user when the component mounts
+    // setUser is only called after an await, so this doesn't render synchronously
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     getUser();
   }, []);
 
