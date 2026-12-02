@@ -16,7 +16,6 @@ export default function Home() {
       try {
         const session = await fetchAuthSession();
         setSession(session);
-        console.log("Auth session:", session);
       } catch (error) {
         console.error("Error getting auth session", error);
         setSession(null);
