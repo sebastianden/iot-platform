@@ -1,6 +1,12 @@
+# Load local configuration (see .env.example); absent in CI
+-include .env
+export
+
 # Define your S3 bucket
 S3_BUCKET = iot-platform-website
 SET_ENV_SCRIPT = set_env.sh
+# Extra flags for cdk deploy, e.g. CDK_DEPLOY_FLAGS="--require-approval never" in CI
+CDK_DEPLOY_FLAGS ?=
 
 # Define the targets
 .PHONY: backend frontend clean app
@@ -8,7 +14,7 @@ SET_ENV_SCRIPT = set_env.sh
 # Command to deploy the backend
 backend:
 	@echo "Deploying backend..."
-	@cd backend && npm run cdk -- deploy --all
+	@cd backend && npm run cdk -- deploy --all $(CDK_DEPLOY_FLAGS)
 
 # Command to build the frontend and sync with S3
 frontend:

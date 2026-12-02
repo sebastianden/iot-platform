@@ -3,13 +3,24 @@ import * as cdk from "aws-cdk-lib";
 import { ApiStack } from "../lib/api-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { DatabaseStack } from "../lib/database-stack";
+import { GithubOidcStack } from "../lib/github-oidc-stack";
 import { IotStack } from "../lib/iot-stack";
 import { WebsiteStack } from "../lib/website-stack";
 
 const app = new cdk.App();
 
-const { account, region, tags, certificateId } =
-  app.node.tryGetContext("general");
+const { tags } = app.node.tryGetContext("general");
+
+// Kept out of the repo: account/region come from the active AWS credentials, the certificate ID from the environment
+const account = process.env.CDK_DEFAULT_ACCOUNT;
+const region = process.env.CDK_DEFAULT_REGION;
+const certificateId = process.env.IOT_CERTIFICATE_ID;
+
+if (!account || !region || !certificateId) {
+  throw new Error(
+    "Missing AWS account/region (configure AWS credentials) or IOT_CERTIFICATE_ID environment variable"
+  );
+}
 
 const databaseStack = new DatabaseStack(app, "DatabaseStack", {
   env: {
@@ -53,4 +64,13 @@ new WebsiteStack(app, "WebsiteStack", {
     region,
   },
   tags,
+});
+
+new GithubOidcStack(app, "GithubOidcStack", {
+  env: {
+    account,
+    region,
+  },
+  tags,
+  repository: "sebastianden/iot-platform",
 });

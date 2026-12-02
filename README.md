@@ -33,6 +33,12 @@ Prerequisites:
 - AWS CLI
 - AWS CDK
 
+Configuration is kept out of the repository. The AWS account and region are taken from your active AWS credentials/profile. Copy `.env.example` to `.env` and fill in the IoT certificate ID; the Makefile loads it automatically:
+
+```sh
+cp .env.example .env
+```
+
 Use the Makefile to deploy the application:
 
 - Run `make backend` to build and deploy the AWS backend. This will run `cdk deploy`.
@@ -41,3 +47,15 @@ Use the Makefile to deploy the application:
 or:
 
 - Run `make app` to deploy both
+
+### Continuous Deployment
+
+Pushes to `main` are deployed by the GitHub Actions workflow in `.github/workflows/deploy.yml`, which runs `make app`. It authenticates to AWS via GitHub OIDC using the role created by `GithubOidcStack`.
+
+The role has to exist before the first workflow run, so deploy once from local (`make backend`). Afterwards the workflow keeps all stacks, including `GithubOidcStack`, up to date.
+
+Configure the following in the GitHub repository settings (Settings → Secrets and variables → Actions):
+
+- Secret `AWS_DEPLOY_ROLE_ARN`: the `GithubDeployRoleArn` output of `GithubOidcStack`
+- Secret `IOT_CERTIFICATE_ID`: the IoT certificate ID
+- Variable `AWS_REGION`: the region to deploy to, e.g. `eu-central-1`
