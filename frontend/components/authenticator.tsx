@@ -1,21 +1,15 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { Hub } from "aws-amplify/utils";
 import {
-  autoSignIn,
   confirmResetPassword,
   confirmSignIn,
-  confirmSignUp,
   getCurrentUser,
-  resendSignUpCode,
   resetPassword,
   signIn,
-  signUp,
 } from "aws-amplify/auth";
 
 type View =
   | "signIn"
-  | "signUp"
-  | "confirmSignUp"
   | "forgotPassword"
   | "confirmResetPassword"
   | "newPassword";
@@ -65,28 +59,6 @@ const LinkButton = ({
   </button>
 );
 
-const Tab = ({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`grow pb-2 border-b-2 font-medium ${
-      active
-        ? "border-gray-700 dark:border-gray-300"
-        : "border-transparent text-gray-500"
-    }`}
-  >
-    {children}
-  </button>
-);
-
 const getPasswords = (form: FormData) => {
   const password = String(form.get("password"));
   if (password !== form.get("confirmPassword")) {
@@ -98,8 +70,6 @@ const getPasswords = (form: FormData) => {
 const AuthForms = () => {
   const [view, setView] = useState<View>("signIn");
   const [email, setEmail] = useState("");
-  // Kept so we can sign in right after confirming an unconfirmed account
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,10 +101,6 @@ const AuthForms = () => {
     switch (signInStep) {
       case "DONE":
         return;
-      case "CONFIRM_SIGN_UP":
-        await resendSignUpCode({ username: email });
-        go("confirmSignUp", "Your account isn't confirmed yet. We've emailed you a code.");
-        return;
       case "RESET_PASSWORD":
         await resetPassword({ username: email });
         go("confirmResetPassword", "You need to reset your password. We've emailed you a code.");
@@ -163,78 +129,18 @@ const AuthForms = () => {
       <form
         className="flex flex-col gap-4"
         onSubmit={submit(async (form) => {
-          const pw = String(form.get("password"));
-          setPassword(pw);
-          const { nextStep } = await signIn({ username: email, password: pw });
+          const { nextStep } = await signIn({
+            username: email,
+            password: String(form.get("password")),
+          });
           await handleSignInStep(nextStep.signInStep);
         })}
       >
+        <h2 className="text-xl font-bold">Sign in</h2>
         {emailField}
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
         <SubmitButton busy={busy}>Sign in</SubmitButton>
         <LinkButton onClick={() => go("forgotPassword")}>Forgot your password?</LinkButton>
-      </form>
-    ),
-    signUp: (
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={submit(async (form) => {
-          const pw = getPasswords(form);
-          setPassword(pw);
-          const { nextStep } = await signUp({
-            username: email,
-            password: pw,
-            options: { userAttributes: { email }, autoSignIn: true },
-          });
-          if (nextStep.signUpStep === "CONFIRM_SIGN_UP") {
-            go("confirmSignUp", `We've emailed a code to ${nextStep.codeDeliveryDetails.destination}.`);
-          } else if (nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN") {
-            await autoSignIn();
-          } else {
-            go("signIn", "Account created. Please sign in.");
-          }
-        })}
-      >
-        {emailField}
-        <Field label="Password" name="password" type="password" autoComplete="new-password" />
-        <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" />
-        <SubmitButton busy={busy}>Create account</SubmitButton>
-      </form>
-    ),
-    confirmSignUp: (
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={submit(async (form) => {
-          const { nextStep } = await confirmSignUp({
-            username: email,
-            confirmationCode: String(form.get("code")),
-          });
-          if (nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN") {
-            await autoSignIn();
-          } else if (password) {
-            const result = await signIn({ username: email, password });
-            await handleSignInStep(result.nextStep.signInStep);
-          } else {
-            go("signIn", "Account confirmed. Please sign in.");
-          }
-        })}
-      >
-        <h2 className="text-xl font-bold">Confirm your account</h2>
-        <Field label="Confirmation code" name="code" inputMode="numeric" autoComplete="one-time-code" />
-        <SubmitButton busy={busy}>Confirm</SubmitButton>
-        <LinkButton
-          onClick={async () => {
-            try {
-              await resendSignUpCode({ username: email });
-              go("confirmSignUp", "We've emailed you a new code.");
-            } catch (err) {
-              setError(err instanceof Error ? err.message : String(err));
-            }
-          }}
-        >
-          Resend code
-        </LinkButton>
-        <LinkButton onClick={() => go("signIn")}>Back to sign in</LinkButton>
       </form>
     ),
     forgotPassword: (
@@ -295,16 +201,6 @@ const AuthForms = () => {
 
   return (
     <div className="card mx-auto mt-16 max-w-md flex flex-col gap-4">
-      {(view === "signIn" || view === "signUp") && (
-        <div className="flex">
-          <Tab active={view === "signIn"} onClick={() => go("signIn")}>
-            Sign In
-          </Tab>
-          <Tab active={view === "signUp"} onClick={() => go("signUp")}>
-            Create Account
-          </Tab>
-        </div>
-      )}
       {info && <p className="text-gray-500">{info}</p>}
       {error && (
         <p role="alert" className="text-red-600 dark:text-red-500">

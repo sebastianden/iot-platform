@@ -22,7 +22,7 @@ export class AuthStack extends Stack {
 
     this.userPool = new cognito.UserPool(this, "UserPool", {
       userPoolName: `${project}-user-pool`,
-      selfSignUpEnabled: true,
+      selfSignUpEnabled: false,
       signInAliases: {
         email: true,
       },

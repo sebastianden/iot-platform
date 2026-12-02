@@ -48,6 +48,14 @@ or:
 
 - Run `make app` to deploy both
 
+### Adding Users
+
+Self sign-up is disabled. Create users in the Cognito console or via the CLI; they receive an email with a temporary password and set their own on first sign-in:
+
+```sh
+aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username <email> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
+```
+
 ### Continuous Deployment
 
 Pushes to `main` are deployed by the GitHub Actions workflow in `.github/workflows/deploy.yml`, which runs `make app`. It authenticates to AWS via GitHub OIDC using the role created by `GithubOidcStack`.
