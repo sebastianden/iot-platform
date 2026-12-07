@@ -45,6 +45,11 @@ const LineChart: React.FC<LineChartProps> = ({ data, label, borderColor }) => {
   const options: ChartOptions<"line"> = {
     responsive: true,
     maintainAspectRatio: false,
+    // New points start on the x-axis baseline; skipping the x animation makes
+    // them rise from the bottom instead of sliding in from the left.
+    animations: {
+      x: { duration: 0 },
+    },
     plugins: {
       legend: {
         position: "bottom",
