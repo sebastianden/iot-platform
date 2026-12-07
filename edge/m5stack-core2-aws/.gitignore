@@ -1,0 +1,7 @@
+components/
+.pio/
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
+main/secrets.h
+.venv/
