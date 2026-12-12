@@ -8,6 +8,8 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
+#include "esp_timer.h"
+#include "i2c_device.h"
 
 #include "aws_iot_mqtt_client_interface.h"
 #include "core2forAWS.h"
@@ -104,14 +106,43 @@ static void set_led_bars(uint32_t color) {
     Core2ForAWS_Sk6812_Show();
 }
 
-// The power chip keeps its outputs while the ESP32 is in deep sleep, so the display and
-// LED bars have to be switched off explicitly. Core2ForAWS_Init() turns them on again.
+// The power chip (AXP192) keeps its outputs on while the ESP32 is in deep sleep, so everything
+// that isn't needed has to be switched off explicitly. Core2ForAWS_Init() turns it all on again
+// (the next boot resets the display and touch controller via AXP192 GPIO4).
+//
+// Don't touch AXP192 GPIO0: it selects whether the 5 V bus feeds the AXP192's input. Setting it
+// to input while the 5 V boost (EXTEN) is on loops the boost's output back into the power input,
+// which drains the battery within hours until the AXP192 shuts everything off.
 static void power_down_peripherals(void) {
     Core2ForAWS_Sk6812_Clear();
     Core2ForAWS_Sk6812_Show();
-    Axp192_SetGPIO0Mode(0);  // LED bar supply
-    Axp192_EnableDCDC3(0);   // display backlight
-    Axp192_EnableLDO2(0);    // display
+
+    // Not freed on purpose: the I2C bus helper keeps a pointer to the last device's port
+    // settings, and freeing them makes the next AXP192 access crash
+    I2CDevice_t imu = i2c_malloc_device(I2C_NUM_1, 21, 22, 400000, 0x68);
+    i2c_write_byte(imu, 0x6B, 0x40);    // MPU6886 PWR_MGMT_1: sleep
+    I2CDevice_t touch = i2c_malloc_device(I2C_NUM_1, 21, 22, 400000, 0x38);
+    i2c_write_byte(touch, 0xA5, 0x03);  // FT6336U power mode: hibernate
+
+    Axp192_EnableExten(0);  // 5 V boost: Port A (ENV III), M-Bus, LED bars
+    Axp192_EnableDCDC3(0);  // display backlight
+    Axp192_EnableLDO2(0);   // display
+}
+
+// If anything hangs (Wi-Fi, TLS, a sensor), go to sleep anyway instead of draining the battery
+#define MAX_AWAKE_MS 90000
+
+static void awake_too_long(void *arg) {
+    ESP_LOGE(TAG, "Still awake after %d ms, forcing sleep", MAX_AWAKE_MS);
+    esp_deep_sleep((uint64_t)SLEEP_SECONDS * 1000000);
+}
+
+static void start_awake_guard(void) {
+    const esp_timer_create_args_t args = {.callback = awake_too_long, .name = "awake_guard"};
+    esp_timer_handle_t timer;
+    if (esp_timer_create(&args, &timer) == ESP_OK) {
+        esp_timer_start_once(timer, (uint64_t)MAX_AWAKE_MS * 1000);
+    }
 }
 
 // Prints the device certificate as the TLS stack presents it. register.sh reads it from the
@@ -190,6 +221,7 @@ static bool publish(const char *payload) {
 }
 
 void app_main(void) {
+    start_awake_guard();
     Core2ForAWS_Init();
     // The backlight is off after Core2ForAWS_Init() (patched in setup.sh). Draw the black
     // background first so the uninitialized panel (white) is never visible.
