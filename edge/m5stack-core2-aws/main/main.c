@@ -11,6 +11,10 @@
 
 #include "aws_iot_mqtt_client_interface.h"
 #include "core2forAWS.h"
+#include "mbedtls/atca_mbedtls_wrap.h"
+#include "mbedtls/base64.h"
+#include "mbedtls/x509_crt.h"
+#include "tng_atca.h"
 
 #include "env3.h"
 #include "secrets.h"
@@ -21,13 +25,30 @@
 #define SLEEP_SECONDS 3600
 #define WIFI_TIMEOUT_MS 30000
 #define MQTT_CONNECT_ATTEMPTS 5
+// How long the readings stay on screen before the device powers down and sleeps
+#define DISPLAY_MS 4000
+#define DISPLAY_BRIGHTNESS 80  // 0-100
+
+// LED bar colors (0xRRGGBB)
+#define COLOR_BUSY 0x00ffff   // cyan: measuring
+#define COLOR_GOOD 0x00ff00   // green
+#define COLOR_WARN 0xffcc00   // yellow
+#define COLOR_BAD 0xff0000    // red
 
 static const char *TAG = "MAIN";
 
 extern const char aws_root_ca_pem_start[] asm("_binary_aws_root_ca_pem_start");
 
+static void style_screen(void) {
+    xSemaphoreTake(xGuiSemaphore, portMAX_DELAY);
+    lv_obj_set_style_local_bg_color(lv_scr_act(), LV_OBJ_PART_MAIN, LV_STATE_DEFAULT, LV_COLOR_BLACK);
+    xSemaphoreGive(xGuiSemaphore);
+}
+
+// Call with xGuiSemaphore held
 static lv_obj_t *add_label(int y) {
     lv_obj_t *label = lv_label_create(lv_scr_act(), NULL);
+    lv_obj_set_style_local_text_color(label, LV_LABEL_PART_MAIN, LV_STATE_DEFAULT, LV_COLOR_WHITE);
     lv_obj_set_pos(label, 60, y);
     return label;
 }
@@ -54,15 +75,72 @@ static int battery_percent(void) {
     return percent < 0 ? 0 : percent > 100 ? 100 : percent;
 }
 
-static bool is_comfortable(const env3_reading_t *r) {
-    return r->temperature >= 19 && r->temperature <= 21 &&
-           r->humidity >= 40 && r->humidity <= 60;
+static bool in_range(float value, float min, float max) {
+    return value >= min && value <= max;
+}
+
+typedef enum { LEVEL_GOOD, LEVEL_WARN, LEVEL_BAD } level_t;
+
+static level_t level_of(float value, float good_min, float good_max, float warn_min, float warn_max) {
+    if (in_range(value, good_min, good_max)) {
+        return LEVEL_GOOD;
+    }
+    return in_range(value, warn_min, warn_max) ? LEVEL_WARN : LEVEL_BAD;
+}
+
+// Each value is rated on its own, the LED bars show the worse of the two:
+//   temperature: green 20-22 °C, yellow 18-20 and 22-24 °C, red below 18 or above 24 °C
+//   humidity:    green 45-55 %RH, yellow 40-45 and 55-60 %RH, red below 40 or above 60 %RH
+static uint32_t comfort_color(const env3_reading_t *r) {
+    level_t temperature = level_of(r->temperature, 20, 22, 18, 24);
+    level_t humidity = level_of(r->humidity, 45, 55, 40, 60);
+    level_t worst = temperature > humidity ? temperature : humidity;
+    return worst == LEVEL_GOOD ? COLOR_GOOD : worst == LEVEL_WARN ? COLOR_WARN : COLOR_BAD;
 }
 
 static void set_led_bars(uint32_t color) {
     Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_LEFT, color);
     Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_RIGHT, color);
     Core2ForAWS_Sk6812_Show();
+}
+
+// The power chip keeps its outputs while the ESP32 is in deep sleep, so the display and
+// LED bars have to be switched off explicitly. Core2ForAWS_Init() turns them on again.
+static void power_down_peripherals(void) {
+    Core2ForAWS_Sk6812_Clear();
+    Core2ForAWS_Sk6812_Show();
+    Axp192_SetGPIO0Mode(0);  // LED bar supply
+    Axp192_EnableDCDC3(0);   // display backlight
+    Axp192_EnableLDO2(0);    // display
+}
+
+// Prints the device certificate as the TLS stack presents it. register.sh reads it from the
+// serial log. It can't use the certificate read by Espressif's utility: AWS IoT identifies a
+// certificate by the fingerprint of its exact bytes, and the utility reconstructs the
+// compressed certificate with a different Authority Key Identifier than this firmware does.
+static void print_device_certificate(void) {
+    for (int attempt = 0; attempt < 3; attempt++) {
+        const atcacert_def_t *def = NULL;
+        mbedtls_x509_crt crt;
+        mbedtls_x509_crt_init(&crt);
+        if (tng_get_device_cert_def(&def) == 0 && atca_mbedtls_cert_add(&crt, def) == 0) {
+            unsigned char b64[801];
+            size_t len = 0;
+            if (mbedtls_base64_encode(b64, sizeof(b64) - 1, &len, crt.raw.p, crt.raw.len) == 0) {
+                b64[len] = '\0';
+                printf("-----BEGIN CERTIFICATE-----\n");
+                for (size_t i = 0; i < len; i += 64) {
+                    printf("%.64s\n", (const char *)b64 + i);
+                }
+                printf("-----END CERTIFICATE-----\n");
+                mbedtls_x509_crt_free(&crt);
+                return;
+            }
+        }
+        mbedtls_x509_crt_free(&crt);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    ESP_LOGE(TAG, "Could not read the device certificate from the secure element");
 }
 
 static bool publish(const char *payload) {
@@ -113,16 +191,29 @@ static bool publish(const char *payload) {
 
 void app_main(void) {
     Core2ForAWS_Init();
-    Core2ForAWS_Display_SetBrightness(30);
+    // The backlight is off after Core2ForAWS_Init() (patched in setup.sh). Draw the black
+    // background first so the uninitialized panel (white) is never visible.
+    style_screen();
+    vTaskDelay(pdMS_TO_TICKS(200));
+    Core2ForAWS_Display_SetBrightness(DISPLAY_BRIGHTNESS);
+    Axp192_EnableDCDC3(1);
+    set_led_bars(COLOR_BUSY);
+
+    // After a timer wake-up nobody is registering the device, so skip the log noise
+    if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
+        print_device_certificate();
+    }
 
     env3_reading_t reading;
     if (!env3_init() || !env3_read(&reading)) {
         show_status("ENV III sensor not found on Port A");
-        set_led_bars(0xff0000);
+        set_led_bars(COLOR_BAD);
     } else {
         int battery = battery_percent();
         show_readings(&reading, battery);
-        set_led_bars(is_comfortable(&reading) ? 0x33cc00 : 0xff0000);
+        // Show the result before Wi-Fi starts: Wi-Fi traffic can delay the interrupts that
+        // drive the LED bars and scramble their colors
+        set_led_bars(comfort_color(&reading));
 
         char payload[128];
         snprintf(payload, sizeof(payload),
@@ -139,8 +230,9 @@ void app_main(void) {
         }
     }
 
-    // Give the display time to refresh before sleeping
-    vTaskDelay(pdMS_TO_TICKS(4000));
+    // Give the result time on screen before powering down
+    vTaskDelay(pdMS_TO_TICKS(DISPLAY_MS));
     ESP_LOGI(TAG, "Sleeping for %d s", SLEEP_SECONDS);
+    power_down_peripherals();
     esp_deep_sleep((uint64_t)SLEEP_SECONDS * 1000000);
 }

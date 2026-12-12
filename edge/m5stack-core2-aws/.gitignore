@@ -5,3 +5,4 @@ sdkconfig.*
 !sdkconfig.defaults
 main/secrets.h
 .venv/
+device_cert.pem
