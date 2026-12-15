@@ -18,6 +18,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            backend=true
+            frontend=true
+          else
+            diff=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
+            backend=false
+            frontend=false
+            if echo "$diff" | grep -q '^backend/'; then backend=true; fi
+            if echo "$diff" | grep -q '^frontend/'; then frontend=true; fi
+          fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -32,12 +50,20 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      - name: Install dependencies
-        run: |
-          npm ci --prefix backend
-          npm ci --prefix frontend
+      - name: Install backend dependencies
+        if: steps.changes.outputs.backend == 'true'
+        run: npm ci --prefix backend
 
-      - name: Deploy
+      - name: Install frontend dependencies
+        if: steps.changes.outputs.frontend == 'true'
+        run: npm ci --prefix frontend
+
+      - name: Deploy backend
+        if: steps.changes.outputs.backend == 'true'
         env:
           IOT_CERTIFICATE_ID: ${{ secrets.IOT_CERTIFICATE_ID }}
-        run: make app CDK_DEPLOY_FLAGS="--require-approval never"
+        run: make backend CDK_DEPLOY_FLAGS="--require-approval never"
+
+      - name: Deploy frontend
+        if: steps.changes.outputs.frontend == 'true'
+        run: make frontend
