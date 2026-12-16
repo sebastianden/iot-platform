@@ -4,7 +4,9 @@ import {
   aws_dynamodb as dynamodb,
   aws_iam as iam,
   aws_lambda as lambda,
+  aws_logs as logs,
   CfnOutput,
+  RemovalPolicy,
   Stack,
   StackProps,
 } from "aws-cdk-lib";
@@ -58,6 +60,13 @@ export class ApiStack extends Stack {
       }
     );
 
+    // Managed explicitly so logs expire and are removed together with the stack
+    const queryDynamoDbLogGroup = new logs.LogGroup(this, "IoTQueryDynamoDbLogGroup", {
+      logGroupName: `/aws/lambda/${project}-query-dynamodb-lambda`,
+      retention: logs.RetentionDays.ONE_MONTH,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
     const queryDynamoDbLambda = new lambda.Function(
       this,
       "IoTQueryDynamoDbLambda",
@@ -67,6 +76,7 @@ export class ApiStack extends Stack {
         code: lambda.Code.fromAsset("./lib/lambda"),
         role: queryDynamodbLambdaRole,
         functionName: `${project}-query-dynamodb-lambda`,
+        logGroup: queryDynamoDbLogGroup,
         environment: {
           DYNAMODB_TABLE: iotTable.tableName,
         },
