@@ -15,15 +15,14 @@ export class GithubOidcStack extends Stack {
     const { repository } = props;
     const { project } = props.tags;
 
-    const provider = new iam.OidcProviderNative(this, "GithubProvider", {
-      url: "https://token.actions.githubusercontent.com",
-      clientIds: ["sts.amazonaws.com"],
-    });
+    // The GitHub OIDC provider is account-wide (one per URL), so it is created by the
+    // account baseline stack, not by this project. Only the project's deploy role lives here.
+    const providerArn = `arn:aws:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`;
 
     const role = new iam.Role(this, "GithubDeployRole", {
       roleName: `${project}-github-deploy-role`,
       assumedBy: new iam.WebIdentityPrincipal(
-        provider.oidcProviderArn,
+        providerArn,
         {
           StringEquals: {
             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",

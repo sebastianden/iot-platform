@@ -60,6 +60,8 @@ aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username <email>
 
 Pushes to `main` are deployed by the GitHub Actions workflow in `.github/workflows/deploy.yml`, which runs `make app`. It authenticates to AWS via GitHub OIDC using the role created by `GithubOidcStack`.
 
+The GitHub OIDC identity provider (`token.actions.githubusercontent.com`) is account-wide and is not part of this project: it must already exist in the account (it is managed by a separate account baseline stack). `GithubOidcStack` only creates the deploy role that trusts it.
+
 The role has to exist before the first workflow run, so deploy once from local (`make backend`). Afterwards the workflow keeps all stacks, including `GithubOidcStack`, up to date.
 
 Configure the following in the GitHub repository settings (Settings → Secrets and variables → Actions):
