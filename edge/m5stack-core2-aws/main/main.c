@@ -35,7 +35,7 @@
 // LED bar colors (0xRRGGBB)
 #define COLOR_BUSY 0x00ffff   // cyan: measuring
 #define COLOR_GOOD 0x00ff00   // green
-#define COLOR_WARN 0xffcc00   // yellow
+#define COLOR_WARN 0xff6000   // orange
 #define COLOR_BAD 0xff0000    // red
 
 static const char *TAG = "MAIN";
@@ -91,20 +91,21 @@ static level_t level_of(float value, float good_min, float good_max, float warn_
     return in_range(value, warn_min, warn_max) ? LEVEL_WARN : LEVEL_BAD;
 }
 
-// Each value is rated on its own, the LED bars show the worse of the two:
-//   temperature: green 20-22 °C, yellow 18-20 and 22-24 °C, red below 18 or above 24 °C
-//   humidity:    green 45-55 %RH, yellow 40-45 and 55-60 %RH, red below 40 or above 60 %RH
-static uint32_t comfort_color(const env3_reading_t *r) {
-    level_t temperature = level_of(r->temperature, 20, 22, 18, 24);
-    level_t humidity = level_of(r->humidity, 45, 55, 40, 60);
-    level_t worst = temperature > humidity ? temperature : humidity;
-    return worst == LEVEL_GOOD ? COLOR_GOOD : worst == LEVEL_WARN ? COLOR_WARN : COLOR_BAD;
+static uint32_t color_of(level_t level) {
+    return level == LEVEL_GOOD ? COLOR_GOOD : level == LEVEL_WARN ? COLOR_WARN : COLOR_BAD;
 }
 
-static void set_led_bars(uint32_t color) {
-    Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_LEFT, color);
-    Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_RIGHT, color);
+static void set_led_bars(uint32_t left, uint32_t right) {
+    Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_LEFT, left);
+    Core2ForAWS_Sk6812_SetSideColor(SK6812_SIDE_RIGHT, right);
     Core2ForAWS_Sk6812_Show();
+}
+
+// Left bar: temperature, green 20-22 °C, orange 18-20 and 22-24 °C, red below 18 or above 24 °C
+// Right bar: humidity, green 45-55 %RH, orange 40-45 and 55-60 %RH, red below 40 or above 60 %RH
+static void show_comfort(const env3_reading_t *r) {
+    set_led_bars(color_of(level_of(r->temperature, 20, 22, 18, 24)),
+                 color_of(level_of(r->humidity, 45, 55, 40, 60)));
 }
 
 // The power chip (AXP192) keeps its outputs on while the ESP32 is in deep sleep, so everything
@@ -366,7 +367,7 @@ void app_main(void) {
     vTaskDelay(pdMS_TO_TICKS(200));
     Core2ForAWS_Display_SetBrightness(DISPLAY_BRIGHTNESS);
     Axp192_EnableDCDC3(1);
-    set_led_bars(COLOR_BUSY);
+    set_led_bars(COLOR_BUSY, COLOR_BUSY);
 
     // After a timer wake-up nobody is registering the device, so skip the log noise
     if (!timer_wake) {
@@ -376,13 +377,13 @@ void app_main(void) {
     env3_reading_t reading;
     if (!env3_init() || !env3_read(&reading)) {
         show_status("ENV III sensor not found on Port A");
-        set_led_bars(COLOR_BAD);
+        set_led_bars(COLOR_BAD, COLOR_BAD);
     } else {
         int battery = battery_percent();
         show_readings(&reading, battery);
         // Show the result before Wi-Fi starts: Wi-Fi traffic can delay the interrupts that
         // drive the LED bars and scramble their colors
-        set_led_bars(comfort_color(&reading));
+        show_comfort(&reading);
 
         char payload[128];
         snprintf(payload, sizeof(payload),

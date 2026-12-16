@@ -5,12 +5,12 @@ Same application as [`../m5stack-core2`](../m5stack-core2) (UIFlow), but TLS use
 On every boot the device:
 
 1. Reads temperature, humidity and pressure from the [ENV III unit](https://docs.m5stack.com/en/unit/envIII) on Port A, plus the battery level. The LED bars are cyan while it measures.
-2. Shows the values on screen and turns the LED bars to the result color at the same time. Temperature and humidity are rated separately and the worse one counts (red also if the sensor is missing). The thresholds are in `comfort_color()` in `main/main.c`.
+2. Shows the values on screen and turns the LED bars to the result color at the same time. The left bar shows temperature, the right bar humidity (both red if the sensor is missing). The thresholds are in `show_comfort()` in `main/main.c`.
 
-   | | Green | Yellow | Red |
+   | | Green | Orange | Red |
    | --- | --- | --- | --- |
-   | Temperature | 20–22 °C | 18–20 °C, 22–24 °C | below 18 °C, above 24 °C |
-   | Humidity | 45–55 %RH | 40–45 %RH, 55–60 %RH | below 40 %RH, above 60 %RH |
+   | Temperature (left) | 20–22 °C | 18–20 °C, 22–24 °C | below 18 °C, above 24 °C |
+   | Humidity (right) | 45–55 %RH | 40–45 %RH, 55–60 %RH | below 40 %RH, above 60 %RH |
 3. Connects to Wi-Fi and publishes `{"temperature", "humidity", "pressure", "battery"}` to `iot/core2`
 4. Keeps the result visible for a few seconds, then switches the display and LED bars off and sleeps for one hour
 
