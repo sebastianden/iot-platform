@@ -12,6 +12,7 @@
 #include "i2c_device.h"
 
 #include "aws_iot_mqtt_client_interface.h"
+#include "bm8563.h"
 #include "core2forAWS.h"
 #include "mbedtls/atca_mbedtls_wrap.h"
 #include "mbedtls/base64.h"
@@ -129,6 +130,47 @@ static void power_down_peripherals(void) {
     Axp192_EnableLDO2(0);   // display
 }
 
+// esp_deep_sleep() is not good enough here: the AXP192 stays awake and keeps its own
+// housekeeping, the 3.3 V rail and the RTC domain powered, which costs about 5-6 mA for the
+// whole hour. UIFlow (the previous firmware) instead armed the BM8563's countdown timer and
+// switched the AXP192 off, leaving only the RTC powered (~0.3 mA). On the Core2 the RTC's
+// interrupt output is wired to the AXP192's power key input, so when the timer expires it
+// switches the AXP192 back on and the ESP32 cold boots. That is also why UIFlow's publish
+// interval was exactly 3600 s, while the ESP32's internal RC timer drifts to about 3588 s.
+static void sleep_until_rtc_timer(int seconds) {
+    // With USB connected the AXP192 stays on no matter what, and the RTC interrupt would just
+    // poke the power key every hour, so fall back to the ESP32 timer in that case.
+    if (Axp192_GetVbusVolt() > 2.0f) {
+        esp_deep_sleep((uint64_t)seconds * 1000000);
+    }
+
+    BM8563_ClearIRQ();
+    if (BM8563_SetTimerIRQ((int16_t)seconds) <= 0) {
+        // Powering the AXP192 off without an armed timer would switch the device off until
+        // someone presses the power button, so rather keep the ESP32's own timer.
+        ESP_LOGE(TAG, "Could not arm the RTC timer, using the ESP32 timer instead");
+        esp_deep_sleep((uint64_t)seconds * 1000000);
+    }
+    Axp192_PowerOff();
+
+    // Only reached when the AXP192 did not cut the power; never keep running with the radios on
+    vTaskDelay(pdMS_TO_TICKS(100));
+    esp_deep_sleep((uint64_t)seconds * 1000000);
+}
+
+// True when this boot was started by the BM8563 timer rather than by the user (power button,
+// reset or reflashing). Core2ForAWS_Init() clears the flag, so it has to be read first.
+static bool woke_from_rtc_timer(void) {
+    // The device is intentionally not freed: the bus helper keeps a pointer to the last
+    // device's port settings (see power_down_peripherals()).
+    I2CDevice_t rtc = i2c_malloc_device(I2C_NUM_1, 21, 22, 400000, 0x51);
+    uint8_t status = 0;
+    if (rtc == NULL || i2c_read_bytes(rtc, 0x01, &status, 1) != ESP_OK) {
+        return false;
+    }
+    return (status & 0x04) != 0;  // TF: the countdown timer expired
+}
+
 // If anything hangs (Wi-Fi, TLS, a sensor), go to sleep anyway instead of draining the battery
 #define MAX_AWAKE_MS 90000
 
@@ -222,6 +264,7 @@ static bool publish(const char *payload) {
 
 void app_main(void) {
     start_awake_guard();
+    bool timer_wake = woke_from_rtc_timer();
     Core2ForAWS_Init();
     // The backlight is off after Core2ForAWS_Init() (patched in setup.sh). Draw the black
     // background first so the uninitialized panel (white) is never visible.
@@ -232,7 +275,7 @@ void app_main(void) {
     set_led_bars(COLOR_BUSY);
 
     // After a timer wake-up nobody is registering the device, so skip the log noise
-    if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
+    if (!timer_wake) {
         print_device_certificate();
     }
 
@@ -264,7 +307,8 @@ void app_main(void) {
 
     // Give the result time on screen before powering down
     vTaskDelay(pdMS_TO_TICKS(DISPLAY_MS));
-    ESP_LOGI(TAG, "Sleeping for %d s", SLEEP_SECONDS);
+    ESP_LOGI(TAG, "Sleeping for %d s (battery %.2f V, %.1f mA, VBUS %.2f V)", SLEEP_SECONDS,
+             Core2ForAWS_PMU_GetBatVolt(), Core2ForAWS_PMU_GetBatCurrent(), Axp192_GetVbusVolt());
     power_down_peripherals();
-    esp_deep_sleep((uint64_t)SLEEP_SECONDS * 1000000);
+    sleep_until_rtc_timer(SLEEP_SECONDS);
 }

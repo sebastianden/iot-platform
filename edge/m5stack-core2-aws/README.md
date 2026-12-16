@@ -12,7 +12,9 @@ On every boot the device:
    | Temperature | 20–22 °C | 18–20 °C, 22–24 °C | below 18 °C, above 24 °C |
    | Humidity | 45–55 %RH | 40–45 %RH, 55–60 %RH | below 40 %RH, above 60 %RH |
 3. Connects to Wi-Fi and publishes `{"temperature", "humidity", "pressure", "battery"}` to `iot/core2`
-4. Keeps the result visible for a few seconds, then switches the display and LED bars off and deep sleeps for one hour
+4. Keeps the result visible for a few seconds, then switches the display and LED bars off and sleeps for one hour
+
+`esp_deep_sleep()` alone leaves the AXP192 power chip running (3.3 V rail, RTC domain and its own housekeeping), which costs about 5–6 mA all hour. Like the previous UIFlow firmware, the firmware instead arms the BM8563 RTC's countdown timer and switches the AXP192 off, leaving only the RTC powered (about 0.3 mA). The RTC's interrupt output is wired to the AXP192's power key input, so after an hour it switches the chip back on and the ESP32 cold boots. While USB is connected the AXP192 can't be switched off, so the ESP32's own timer is used instead.
 
 The project uses ESP-IDF via PlatformIO, the same toolchain as the [official kit examples](https://github.com/m5stack/Core2-for-AWS-IoT-Kit). It reuses the kit's board support package (`core2forAWS`), AWS IoT SDK (`esp-aws-iot`) and secure element library (`esp-cryptoauthlib`). `setup.sh` copies them from a pinned upstream commit and applies one patch: the stock `Core2ForAWS_Init()` switches the display backlight on before the panel is initialized, which shows white for about half a second on every boot. The patch keeps it off, and `main.c` switches it on after drawing the black background.
 
