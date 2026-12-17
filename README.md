@@ -56,16 +56,12 @@ Self sign-up is disabled. Create users in the Cognito console or via the CLI; th
 aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username <email> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
 ```
 
-### Continuous Deployment
+### Deployment
 
-Pushes to `main` are deployed by the GitHub Actions workflow in `.github/workflows/deploy.yml`, which runs `make app`. It authenticates to AWS via GitHub OIDC using the role created by `GithubOidcStack`.
+There is no CI. Deploy from your machine with an AWS profile that has admin rights, e.g. `AWS_PROFILE=admin` in `.env` (see `.env.example`):
 
-The GitHub OIDC identity provider (`token.actions.githubusercontent.com`) is account-wide and is not part of this project: it must already exist in the account (it is managed by a separate account baseline stack). `GithubOidcStack` only creates the deploy role that trusts it.
-
-The role has to exist before the first workflow run, so deploy once from local (`make backend`). Afterwards the workflow keeps all stacks, including `GithubOidcStack`, up to date.
-
-Configure the following in the GitHub repository settings (Settings → Secrets and variables → Actions):
-
-- Secret `AWS_DEPLOY_ROLE_ARN`: the `GithubDeployRoleArn` output of `GithubOidcStack`
-- Secret `IOT_CERTIFICATE_ID`: the IoT certificate ID
-- Variable `AWS_REGION`: the region to deploy to, e.g. `eu-central-1`
+```sh
+make app        # backend and frontend
+make backend    # CDK stacks only
+make frontend   # build and upload the website only
+```

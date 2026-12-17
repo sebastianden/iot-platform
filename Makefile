@@ -1,11 +1,11 @@
-# Load local configuration (see .env.example); absent in CI
+# Load local configuration (see .env.example)
 -include .env
 export
 
 # Define your S3 bucket
 S3_BUCKET = iot-platform-website
 SET_ENV_SCRIPT = set_env.sh
-# Extra flags for cdk deploy, e.g. CDK_DEPLOY_FLAGS="--require-approval never" in CI
+# Extra flags for cdk deploy, e.g. CDK_DEPLOY_FLAGS="--require-approval never"
 CDK_DEPLOY_FLAGS ?=
 
 # Define the targets

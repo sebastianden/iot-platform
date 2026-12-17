@@ -3,7 +3,6 @@ import * as cdk from "aws-cdk-lib";
 import { ApiStack } from "../lib/api-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { DatabaseStack } from "../lib/database-stack";
-import { GithubOidcStack } from "../lib/github-oidc-stack";
 import { IotStack } from "../lib/iot-stack";
 import { WebsiteStack } from "../lib/website-stack";
 
@@ -64,13 +63,4 @@ new WebsiteStack(app, "WebsiteStack", {
     region,
   },
   tags,
-});
-
-new GithubOidcStack(app, "GithubOidcStack", {
-  env: {
-    account,
-    region,
-  },
-  tags,
-  repository: "sebastianden/iot-platform",
 });
