@@ -4,8 +4,10 @@ import "chartjs-adapter-moment";
 import { ChartData, ChartOptions, ScriptableContext, defaults } from "chart.js";
 import { color } from "chart.js/helpers";
 import { useThemeContext } from "./themeContext";
+import { geistMono } from "./fonts";
 
-defaults.font.family = "'Geist Mono', monospace";
+// Canvas text can't use CSS variables, so pass the generated family name
+defaults.font.family = geistMono.style.fontFamily;
 
 interface DataPoint {
   value: number;

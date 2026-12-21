@@ -3,6 +3,7 @@ import { AppProps } from "next/app";
 import { Amplify } from "aws-amplify";
 import Authenticator from "@/components/authenticator";
 import { ThemeProvider } from "@/components/themeContext";
+import { geist, geistMono } from "@/components/fonts";
 
 Amplify.configure({
   Auth: {
@@ -16,9 +17,11 @@ Amplify.configure({
 function App({ Component, pageProps }: AppProps) {
   return (
     <ThemeProvider>
-      <Authenticator>
-        <Component {...pageProps} />
-      </Authenticator>
+      <div className={`${geist.variable} ${geistMono.variable} font-sans`}>
+        <Authenticator>
+          <Component {...pageProps} />
+        </Authenticator>
+      </div>
     </ThemeProvider>
   );
 }
