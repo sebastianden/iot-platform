@@ -8,6 +8,7 @@ interface AuthInfoProps {
 
 const AuthInfo = (props: AuthInfoProps) => {
   const { user, setUser } = props;
+  const loginId = user.signInDetails?.loginId ?? "";
   const signOutUser = async () => {
     try {
       await signOut();
@@ -19,17 +20,18 @@ const AuthInfo = (props: AuthInfoProps) => {
   };
 
   return (
-    <div className="grid grid-cols-3 items-center card mx-4 mb-4">
-      <p className="truncate col-span-2 text-gray-500">
-        Signed in as {user.signInDetails?.loginId}
-      </p>
-      <button
-        className="justify-self-end bg-gray-500 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-500 text-white dark:text-red-600 py-2 px-4 rounded-xl"
-        onClick={() => signOutUser()}
-      >
-        Sign out
-      </button>
-    </div>
+    <button
+      type="button"
+      title={`Signed in as ${loginId}`}
+      aria-label={`Signed in as ${loginId}. Sign out`}
+      className="h-9.5 flex items-center gap-2 pl-1 pr-3 border border-line rounded-full bg-surface text-sm cursor-pointer hover:border-line-strong"
+      onClick={() => signOutUser()}
+    >
+      <span className="size-7.5 flex items-center justify-center rounded-full bg-accent text-white text-xs font-semibold uppercase">
+        {loginId.charAt(0)}
+      </span>
+      Sign out
+    </button>
   );
 };
 

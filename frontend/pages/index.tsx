@@ -26,10 +26,7 @@ export default function Component() {
 
   if (user) {
     return (
-      <>
-        <Home />
-        <AuthInfo user={user} setUser={setUser} />
-      </>
+      <Home account={<AuthInfo user={user} setUser={setUser} />} />
     );
   }
 }

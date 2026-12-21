@@ -15,13 +15,13 @@ type View =
   | "newPassword";
 
 const inputClass =
-  "p-2 border-2 border-gray-200 dark:border-gray-500 rounded-xl dark:bg-black focus:outline-none focus:border-gray-500 dark:focus:border-gray-300";
+  "h-10 px-3 border border-line rounded-lg bg-background text-base text-foreground focus:outline-none focus:border-accent";
 
 const Field = ({
   label,
   ...props
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
-  <label className="flex flex-col gap-1 text-gray-500">
+  <label className="flex flex-col gap-1.5 text-sm text-muted">
     {label}
     <input className={inputClass} required {...props} />
   </label>
@@ -37,7 +37,7 @@ const SubmitButton = ({
   <button
     type="submit"
     disabled={busy}
-    className="mt-2 py-3 px-4 rounded-xl font-medium text-white bg-gray-700 hover:bg-gray-800 dark:bg-gray-500 dark:hover:bg-gray-400 disabled:opacity-50"
+    className="mt-2 h-11 px-4 rounded-lg font-medium text-white bg-accent hover:opacity-90 cursor-pointer disabled:opacity-50"
   >
     {busy ? "Please wait..." : children}
   </button>
@@ -53,7 +53,7 @@ const LinkButton = ({
   <button
     type="button"
     onClick={onClick}
-    className="text-sm text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+    className="text-sm text-muted hover:text-foreground cursor-pointer"
   >
     {children}
   </button>
@@ -136,7 +136,7 @@ const AuthForms = () => {
           await handleSignInStep(nextStep.signInStep);
         })}
       >
-        <h2 className="text-xl font-bold">Sign in</h2>
+        <h2 className="text-xl font-semibold">Sign in</h2>
         {emailField}
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
         <SubmitButton busy={busy}>Sign in</SubmitButton>
@@ -154,7 +154,7 @@ const AuthForms = () => {
           );
         })}
       >
-        <h2 className="text-xl font-bold">Reset your password</h2>
+        <h2 className="text-xl font-semibold">Reset your password</h2>
         {emailField}
         <SubmitButton busy={busy}>Send code</SubmitButton>
         <LinkButton onClick={() => go("signIn")}>Back to sign in</LinkButton>
@@ -172,7 +172,7 @@ const AuthForms = () => {
           go("signIn", "Your password has been reset. Please sign in.");
         })}
       >
-        <h2 className="text-xl font-bold">Reset your password</h2>
+        <h2 className="text-xl font-semibold">Reset your password</h2>
         <Field label="Code" name="code" inputMode="numeric" autoComplete="one-time-code" />
         <Field label="New password" name="password" type="password" autoComplete="new-password" />
         <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" />
@@ -190,7 +190,7 @@ const AuthForms = () => {
           await handleSignInStep(nextStep.signInStep);
         })}
       >
-        <h2 className="text-xl font-bold">Choose a new password</h2>
+        <h2 className="text-xl font-semibold">Choose a new password</h2>
         <Field label="New password" name="password" type="password" autoComplete="new-password" />
         <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" />
         <SubmitButton busy={busy}>Change password</SubmitButton>
@@ -200,10 +200,10 @@ const AuthForms = () => {
   };
 
   return (
-    <div className="card mx-auto mt-16 max-w-md flex flex-col gap-4">
-      {info && <p className="text-gray-500">{info}</p>}
+    <div className="card mx-auto mt-16 max-w-md flex flex-col gap-4 p-8">
+      {info && <p className="text-muted">{info}</p>}
       {error && (
-        <p role="alert" className="text-red-600 dark:text-red-500">
+        <p role="alert" className="text-[#c64343] dark:text-[#f7768e]">
           {error}
         </p>
       )}

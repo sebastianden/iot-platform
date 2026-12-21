@@ -1,14 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, ReactNode } from "react";
 import DataCard from "../components/dataCard";
-import Menu from "../components/menu";
+import Menu, { CustomRange } from "../components/menu";
 import { AuthSession, fetchAuthSession } from "aws-amplify/auth";
 
-export default function Home() {
+export default function Home({ account }: { account?: ReactNode }) {
   const url = process.env.NEXT_PUBLIC_QUERY_API_URL;
 
   const [dateRange, setDateRange] = useState<string>("lastDay");
   const [device, setDevice] = useState<string>("core2");
+  const [customRange, setCustomRange] = useState<CustomRange>({
+    from: "",
+    to: "",
+  });
   const [data, setData] = useState([]);
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
 
   useEffect(() => {
@@ -26,7 +31,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const getUnixTimeRange = (): { from: number; to: number } => {
+    const getUnixTimeRange = (): { from: number; to: number } | null => {
       const now = Date.now();
       switch (dateRange) {
         case "lastDay":
@@ -35,7 +40,14 @@ export default function Home() {
           return { from: now - 604800000, to: now }; // 7 * 24 * 60 * 60 * 1000
         case "last30Days":
           return { from: now - 2592000000, to: now }; // 30 * 24 * 60 * 60 * 1000
-        case "all":
+        case "custom":
+          // Wait until both dates are set (a date input can be cleared)
+          if (!customRange.from || !customRange.to) return null;
+          // Whole days in local time, including the end date
+          return {
+            from: new Date(`${customRange.from}T00:00`).getTime(),
+            to: new Date(`${customRange.to}T23:59:59.999`).getTime(),
+          };
         default:
           return { from: 0, to: now };
       }
@@ -58,95 +70,86 @@ export default function Home() {
         );
         const result = await response.json();
         setData(result.data);
+        setFetchedAt(Date.now());
       } catch (error) {
         console.error("Error fetching data:", error);
       }
     };
 
-    const { from, to } = getUnixTimeRange();
+    const range = getUnixTimeRange();
 
     // Get id token from the session and fetch data
-    if (session && session.tokens && session.tokens.idToken) {
+    if (range && session && session.tokens && session.tokens.idToken) {
       const idToken = session.tokens.idToken.toString();
-      fetchData(from, to, device, idToken);
+      fetchData(range.from, range.to, device, idToken);
     }
-  }, [dateRange, device, session]);
+  }, [dateRange, customRange, device, session]);
 
   const temperature = data.map(({ temperature, timestamp }) => ({
     value: temperature,
     timestamp,
   }));
 
-  const lastTemperature =
-    temperature.length > 0
-      ? parseInt(temperature[temperature.length - 1].value)
-      : null;
-
   const humidity = data.map(({ humidity, timestamp }) => ({
     value: humidity,
     timestamp,
   }));
-
-  const lastHumidity =
-    humidity.length > 0 ? parseInt(humidity[humidity.length - 1].value) : null;
 
   const pressure = data.map(({ pressure, timestamp }) => ({
     value: pressure,
     timestamp,
   }));
 
-  const lastPressure =
-    pressure.length > 0 ? parseInt(pressure[pressure.length - 1].value) : null;
-
   const battery = data.map(({ battery, timestamp }) => ({
     value: battery,
     timestamp,
   }));
 
-  const lastBattery =
-    battery.length > 0 ? parseInt(battery[battery.length - 1].value) : null;
+  const lastTimestamp: number | undefined = temperature.at(-1)?.timestamp;
+  const lastReadingAge =
+    lastTimestamp !== undefined && fetchedAt !== null
+      ? fetchedAt - lastTimestamp
+      : null;
 
   return (
-    <div className="flex p-4">
-      <main className="flex grow justify-items-center items-center">
-        <div className="grow grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 gap-4">
-          <Menu
-            dateRange={dateRange}
-            setDateRange={setDateRange}
-            device={device}
-            setDevice={setDevice}
-          />
+    <div className="px-4 sm:px-6 pb-10">
+      <main className="mx-auto max-w-300 flex flex-col gap-5">
+        <Menu
+          dateRange={dateRange}
+          setDateRange={setDateRange}
+          device={device}
+          setDevice={setDevice}
+          customRange={customRange}
+          setCustomRange={setCustomRange}
+          lastReadingAge={lastReadingAge}
+        >
+          {account}
+        </Menu>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <DataCard
             data={temperature}
-            lastDataPoint={lastTemperature}
             measurement="Temperature"
             unit="°C"
-            fontColor="text-red-500"
-            borderColor="#ff0000"
+            color={{ light: "#b15c00", dark: "#ff9e64" }}
+            decimals={1}
           />
           <DataCard
             data={humidity}
-            lastDataPoint={lastHumidity}
             measurement="Humidity"
             unit="%"
-            fontColor="text-blue-500"
-            borderColor="#0099ff"
+            color={{ light: "#2e7de9", dark: "#7aa2f7" }}
           />
           <DataCard
             data={pressure}
-            lastDataPoint={lastPressure}
             measurement="Pressure"
             unit="hPa"
-            fontColor="text-orange-500"
-            borderColor="rgba(255, 159, 64, 1)"
+            color={{ light: "#9854f1", dark: "#bb9af7" }}
           />
           <DataCard
             data={battery}
-            lastDataPoint={lastBattery}
             measurement="Battery"
             unit="%"
-            fontColor="text-green-500"
-            borderColor="#06ce21"
+            color={{ light: "#587539", dark: "#9ece6a" }}
           />
         </div>
       </main>

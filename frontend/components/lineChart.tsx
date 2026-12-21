@@ -3,8 +3,9 @@ import "chart.js/auto";
 import "chartjs-adapter-moment";
 import { ChartData, ChartOptions, ScriptableContext, defaults } from "chart.js";
 import { color } from "chart.js/helpers";
+import { useThemeContext } from "./themeContext";
 
-defaults.font.family = "'Geist', sans-serif";
+defaults.font.family = "'Geist Mono', monospace";
 
 interface DataPoint {
   value: number;
@@ -18,13 +19,17 @@ interface LineChartProps {
 }
 
 const LineChart: React.FC<LineChartProps> = ({ data, label, borderColor }) => {
+  const { isDarkMode } = useThemeContext();
+  const gridColor = isDarkMode ? "#292e42" : "#e1e2e7";
+  const tickColor = isDarkMode ? "#9aa5ce" : "#6172b0";
+
   // Fade the area under the line from the line color to transparent
   const backgroundColor = ({ chart }: ScriptableContext<"line">) => {
     const gradient = chart.ctx.createLinearGradient(0, 0, 0, chart.height);
     const fade = (alpha: number) =>
       color(borderColor).alpha(alpha).rgbString() ?? "transparent";
-    gradient.addColorStop(0, fade(0.4));
-    gradient.addColorStop(0.5, fade(0.2));
+    gradient.addColorStop(0, fade(0.2));
+    gradient.addColorStop(0.5, fade(0.08));
     gradient.addColorStop(1, fade(0));
     return gradient;
   };
@@ -38,6 +43,8 @@ const LineChart: React.FC<LineChartProps> = ({ data, label, borderColor }) => {
         borderColor,
         backgroundColor,
         fill: true,
+        borderWidth: 2,
+        pointRadius: 0,
       },
     ],
   };
@@ -50,17 +57,23 @@ const LineChart: React.FC<LineChartProps> = ({ data, label, borderColor }) => {
     animations: {
       x: { duration: 0 },
     },
+    // Points are hidden, so show the tooltip for the nearest x position
+    interaction: { mode: "index", intersect: false },
     plugins: {
-      legend: {
-        position: "bottom",
-      },
+      // The card heading already names the measurement
+      legend: { display: false },
     },
     scales: {
       x: {
         type: "time",
-        time: {
-          unit: "day",
-        },
+        grid: { display: false },
+        border: { display: false },
+        ticks: { color: tickColor, maxTicksLimit: 6 },
+      },
+      y: {
+        grid: { color: gridColor },
+        border: { display: false, dash: [2, 4] },
+        ticks: { color: tickColor, maxTicksLimit: 4 },
       },
     },
   };
