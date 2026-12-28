@@ -57,7 +57,7 @@ The script:
 
 1. Flashes the firmware, resets the device and reads the device certificate that the firmware prints on boot. It saves it to `device_cert.pem`.
 2. Registers the certificate in AWS IoT, unless it's already registered.
-3. Attaches `iot-platform-thing-policy`. The CDK `IotStack` (`backend/lib/iot-stack.ts`) creates this policy and only attaches it to the software certificate (`IOT_CERTIFICATE_ID`). It allows connecting with any client ID and publishing to `iot/*`.
+3. Attaches `iot-platform-thing-policy`. The CDK `IotStack` (`backend/lib/iot-stack.ts`) creates this policy. It only allows connecting with the client ID `core2` and publishing to `iot/core2`.
 
 The certificate has to come from the firmware itself. AWS IoT identifies a certificate by the fingerprint of its exact bytes, and the Trust&GO certificate is stored compressed on the chip. Espressif's `esp_cryptoauth_utility` and this firmware's `cryptoauthlib` rebuild it with a different Authority Key Identifier, so a certificate registered from the utility isn't recognized when the device connects (the TLS handshake succeeds, then AWS IoT closes the connection with `mbedtls_ssl_read returned -0x7880`).
 

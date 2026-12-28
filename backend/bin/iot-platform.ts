@@ -10,14 +10,13 @@ const app = new cdk.App();
 
 const { tags } = app.node.tryGetContext("general");
 
-// Kept out of the repo: account/region come from the active AWS credentials, the certificate ID from the environment
+// Kept out of the repo: account/region come from the active AWS credentials
 const account = process.env.CDK_DEFAULT_ACCOUNT;
 const region = process.env.CDK_DEFAULT_REGION;
-const certificateId = process.env.IOT_CERTIFICATE_ID;
 
-if (!account || !region || !certificateId) {
+if (!account || !region) {
   throw new Error(
-    "Missing AWS account/region (configure AWS credentials) or IOT_CERTIFICATE_ID environment variable"
+    "Missing AWS account/region (configure AWS credentials)"
   );
 }
 
@@ -36,7 +35,6 @@ new IotStack(app, "IotStack", {
   },
   tags,
   iotTable: databaseStack.iotTable,
-  certificateId: certificateId,
 });
 
 const authStack = new AuthStack(app, "AuthStack", {

@@ -50,7 +50,7 @@ fi
 CERT_ARN="$(aws iot describe-certificate --certificate-id "$CERT_ID" \
   --query certificateDescription.certificateArn --output text)"
 
-# 4. Allow it to publish to iot/* (policy created by the CDK IotStack).
+# 4. Allow it to publish to iot/core2 (policy created by the CDK IotStack).
 aws iot attach-policy --policy-name "$POLICY" --target "$CERT_ARN"
 
 echo "Registered $CERT_ARN with $POLICY"

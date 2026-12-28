@@ -33,7 +33,7 @@ Prerequisites:
 - AWS CLI
 - AWS CDK
 
-Configuration is kept out of the repository. The AWS account and region are taken from your active AWS credentials/profile. Copy `.env.example` to `.env` and fill in the IoT certificate ID; the Makefile loads it automatically:
+Configuration is kept out of the repository. The AWS account and region are taken from your active AWS credentials/profile. To use a specific profile or region, copy `.env.example` to `.env` and set them there; the Makefile loads it automatically:
 
 ```sh
 cp .env.example .env
