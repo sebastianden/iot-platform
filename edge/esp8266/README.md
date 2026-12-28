@@ -10,7 +10,7 @@
    - NTPClient
    - DHT sensor library
 5. Select `NodeMCU 0.9 (ESP-12 Module)` as board.
-6. Change the values in the `secrets.h`file.
+6. Copy `secrets.example.h` to `secrets.h` and fill in your Wi-Fi credentials, AWS endpoint, certificate and private key. `secrets.h` is gitignored, so keep real credentials out of `secrets.example.h`.
 7. Connect the ESP8266 development board and the DHT11 sensor as shwon in the image below:
    - RST to D0 (enables wake up from deep sleep)
    - 3V3 to Vin of DHT11

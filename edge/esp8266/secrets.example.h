@@ -1,3 +1,4 @@
+// Copy to secrets.h and fill in. secrets.h is gitignored.
 #define SECRET
 
 // Set WiFi credentials
