@@ -24,7 +24,7 @@ const AuthInfo = (props: AuthInfoProps) => {
       type="button"
       title={`Signed in as ${loginId}`}
       aria-label={`Signed in as ${loginId}. Sign out`}
-      className="h-9.5 flex items-center gap-2 pl-1 pr-3 border border-line rounded-full bg-surface text-sm cursor-pointer hover:border-line-strong"
+      className="h-9.5 flex items-center gap-2 pl-1 pr-3 border border-line rounded-full bg-surface text-base sm:text-[13px] cursor-pointer hover:border-line-strong"
       onClick={() => signOutUser()}
     >
       <span className="size-7.5 flex items-center justify-center rounded-full bg-accent text-white text-xs font-semibold uppercase">

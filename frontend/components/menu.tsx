@@ -47,9 +47,10 @@ const formatAge = (ms: number) => {
   return `${Math.round(hours / 24)} d ago`;
 };
 
-// 16px text on phones: iOS Safari zooms into inputs with smaller text
+// Menu bar text is 13px, but 16px on phones: iOS Safari zooms into inputs with
+// smaller text. Keep in sync with the range buttons below and authInfo.tsx
 const controlClass =
-  "h-9.5 border border-line rounded-lg bg-surface text-base sm:text-sm cursor-pointer";
+  "h-9.5 border border-line rounded-lg bg-surface text-base sm:text-[13px] cursor-pointer";
 
 const Menu: React.FC<menuProps> = ({
   dateRange,
@@ -102,7 +103,7 @@ const Menu: React.FC<menuProps> = ({
                 }
                 setDateRange(value);
               }}
-              className={`h-9 px-3 rounded-lg border font-mono text-[13px] font-medium cursor-pointer ${
+              className={`h-9 px-3 rounded-lg border font-mono text-base sm:text-[13px] font-medium cursor-pointer ${
                 dateRange === value
                   ? "bg-line border-line-strong text-foreground"
                   : "border-transparent text-muted hover:text-foreground"
