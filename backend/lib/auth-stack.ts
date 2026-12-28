@@ -45,20 +45,14 @@ export class AuthStack extends Stack {
       userPoolClientName: `${project}-user-pool-client`,
       generateSecret: false,
       authFlows: {
-        adminUserPassword: true,
-        userPassword: true,
         userSrp: true,
       },
+      // The website signs in directly via Amplify (SRP), without the hosted login page
+      disableOAuth: true,
+      preventUserExistenceErrors: true,
       supportedIdentityProviders: [
         cognito.UserPoolClientIdentityProvider.COGNITO,
       ],
-    });
-
-    const userPoolDomain = new cognito.UserPoolDomain(this, "UserPoolDomain", {
-      userPool: this.userPool,
-      cognitoDomain: {
-        domainPrefix: project,
-      },
     });
 
     new CfnOutput(this, "UserPoolId", {
